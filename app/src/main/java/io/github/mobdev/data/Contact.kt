@@ -1,0 +1,6 @@
+package io.github.mobdev.data
+
+data class Contact(
+    val name: String,
+    val phone: String?,
+)
