@@ -6,6 +6,7 @@
     <string name="back">Назад</string>
     <string name="message">Сообщение</string>
     <string name="wrong_login_or_password">Неверный логин или пароль</string>
+    <string name="check_internet_connection">Проверьте подключение к интернету</string>
     <string name="enter">Войти</string>
     <string name="password">Пароль</string>
     <string name="login">Логин</string>

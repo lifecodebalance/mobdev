@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.mobdev.R
+import io.github.mobdev.presentation.general.ErrorDialog
 import io.github.mobdev.presentation.theme.BluePrimary
 import io.github.mobdev.presentation.theme.TextOnDark
 
@@ -77,12 +78,9 @@ fun ChatsScreen(
                     )
                 }
 
-                state.error != null -> {
-                    Text(
-                        text = state.error.orEmpty(),
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
+                state.error != null -> ErrorDialog(
+                    errorMessage = state.error.orEmpty(),
+                )
 
                 else -> {
                     LazyColumn {

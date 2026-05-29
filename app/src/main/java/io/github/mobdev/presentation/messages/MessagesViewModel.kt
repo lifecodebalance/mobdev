@@ -2,6 +2,7 @@ package io.github.mobdev.presentation.messages
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.mobdev.R
 import io.github.mobdev.data.repository.ChatRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +24,17 @@ class MessagesViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(MessagesUiState())
 
+    private val _sendTextState = MutableStateFlow<SendMessageState>(
+        SendMessageState.SendMessageText("")
+    )
+
+    val sendTextState = _sendTextState.asStateFlow()
+
     val uiState = _uiState.asStateFlow()
 
     fun loadChat(chat: String) {
         if (currentChat != chat) {
-            _uiState.update {
-                it.copy(sendMessageText = "")
-            }
+            _sendTextState.value = SendMessageState.SendMessageText("")
         }
         currentChat = chat
         loadMessages(chat)
@@ -52,15 +57,15 @@ class MessagesViewModel @Inject constructor(
                             messages = messages.reversed(),
                             isLoading = false,
                             hasMore = messages.size >= 20,
-                            shouldScrollToBottom = true,
+                            shouldScrollToBottom = messages.isNotEmpty(),
                             error = null,
                         )
                     }
-                }.onFailure {
+                }.onFailure { error ->
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
-                            error = it.message ?: state.error,
+                            error = error.message ?: state.error,
                         )
                     }
                 }
@@ -94,21 +99,16 @@ class MessagesViewModel @Inject constructor(
                         error = null,
                     )
                 }
-            }.onFailure { error ->
+            }.onFailure {
                 _uiState.update { state ->
-                    state.copy(
-                        isLoadingMore = false,
-                        error = error.message ?: state.error,
-                    )
+                    state.copy(isLoadingMore = false)
                 }
             }
         }
     }
 
     fun onMessageTextChange(text: String) {
-        _uiState.update {
-            it.copy(sendMessageText = text)
-        }
+        _sendTextState.value = SendMessageState.SendMessageText(text)
     }
 
     fun onScrolledToBottom() {
@@ -121,21 +121,36 @@ class MessagesViewModel @Inject constructor(
 
     fun sendMessage() {
         val chat = currentChat ?: return
-        val text = uiState.value.sendMessageText
+        val text = (sendTextState.value as? SendMessageState.SendMessageText)?.text ?: return
+
         if (text.isBlank()) return
 
         viewModelScope.launch {
-            repository.sendTextMessage(
-                channel = chat,
-                text = text,
-            )
-            _uiState.update {
-                it.copy(
-                    sendMessageText = "",
-                    shouldScrollToBottom = true,
+            runCatching {
+                repository.sendTextMessage(
+                    channel = chat,
+                    text = text,
                 )
+            }.onSuccess {
+                _sendTextState.value = SendMessageState.SendMessageText("")
+
+                _uiState.update {
+                    it.copy(
+                        shouldScrollToBottom = true,
+                    )
+                }
+                loadChat(chat)
+            }.onFailure {
+                _sendTextState.value =
+                    SendMessageState.SendMessageError(R.string.check_internet_connection)
             }
-            loadChat(chat)
+        }
+    }
+
+    fun closeSendMessageError() {
+        _sendTextState.value = SendMessageState.SendMessageText("")
+        _uiState.update {
+            it.copy(shouldScrollToBottom = true)
         }
     }
 }

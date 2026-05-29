@@ -4,23 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mobdev.R
+import io.github.mobdev.presentation.general.ErrorDialog
 import io.github.mobdev.presentation.theme.BluePrimary
 import io.github.mobdev.presentation.theme.TextOnDark
 
@@ -45,6 +40,8 @@ fun MessagesScreen(
     onOpenImage: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    val sendMessageText by viewModel.sendTextState.collectAsState()
 
     val listState = rememberLazyListState()
 
@@ -59,7 +56,7 @@ fun MessagesScreen(
     }
 
     LaunchedEffect(state.shouldScrollToBottom) {
-        if (state.shouldScrollToBottom) {
+        if (state.shouldScrollToBottom && state.messages.isNotEmpty()) {
             listState.scrollToItem(
                 state.messages.lastIndex
             )
@@ -104,12 +101,9 @@ fun MessagesScreen(
                     )
                 }
 
-                state.error != null -> {
-                    Text(
-                        text = state.error.orEmpty(),
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
+                state.error != null -> ErrorDialog(
+                    errorMessage = state.error.orEmpty(),
+                )
 
                 else -> {
                     LazyColumn(
@@ -132,34 +126,18 @@ fun MessagesScreen(
                 }
             }
         }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = state.sendMessageText,
-                onValueChange = viewModel::onMessageTextChange,
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(stringResource(R.string.message))
-                }
+        when (val textState = sendMessageText) {
+            is SendMessageState.SendMessageError -> ErrorDialog(
+                errorMessage = stringResource(textState.messageResId),
+                onDismissRequest = viewModel::closeSendMessageError,
+                onConfirm = viewModel::closeSendMessageError,
             )
 
-            Spacer(
-                modifier = Modifier.width(8.dp)
+            is SendMessageState.SendMessageText -> SendMessageField(
+                text = textState.text,
+                onMessageTextChange = viewModel::onMessageTextChange,
+                onClick = viewModel::sendMessage,
             )
-
-            IconButton(
-                onClick = viewModel::sendMessage
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = null,
-                )
-            }
         }
     }
 }

@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +22,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.mobdev.R
+import io.github.mobdev.presentation.general.ErrorDialog
 
 @Composable
 fun LoginScreen(
@@ -33,25 +32,10 @@ fun LoginScreen(
     val state by viewModel.uiState.collectAsState()
 
     state.errorMessageResId?.let { errorMessageResId ->
-        AlertDialog(
-            onDismissRequest = {
-                viewModel.clearError()
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.clearError()
-                    }
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            title = {
-                Text(stringResource(R.string.error))
-            },
-            text = {
-                Text(stringResource(errorMessageResId))
-            }
+        ErrorDialog(
+            errorMessage = stringResource(errorMessageResId),
+            onDismissRequest = viewModel::clearError,
+            onConfirm = viewModel::clearError,
         )
     }
 
